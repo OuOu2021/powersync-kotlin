@@ -1,77 +1,24 @@
 import com.powersync.plugins.utils.powersyncTargets
-import de.undercouch.gradle.tasks.download.Download
-import org.gradle.api.tasks.testing.logging.TestExceptionFormat
-import org.gradle.internal.os.OperatingSystem
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
-import org.jetbrains.kotlin.gradle.targets.jvm.tasks.KotlinJvmTest
-import org.jetbrains.kotlin.gradle.tasks.KotlinTest
 import org.jetbrains.kotlin.konan.target.Family
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 
+// SPIKE: 移除 mavenPublishPlugin / downloadPlugin / kotlinter / sonatype / sharedbuild /
+// mokkery / atomicfu 插件 / dokka-convention 等与编译无关的插件；
+// atomicfu 改为直接依赖库（鸿蒙版 atomicfu gradle 插件 marker 未验证）。
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.android.library)
     alias(libs.plugins.mavenPublishPlugin)
-    alias(libs.plugins.downloadPlugin)
-    alias(libs.plugins.kotlinter)
-    id("com.powersync.plugins.sonatype")
     id("com.powersync.plugins.sharedbuild")
-    alias(libs.plugins.mokkery)
-    alias(libs.plugins.kotlin.atomicfu)
-    id("dokka-convention")
 }
 
-val binariesFolder = project.layout.buildDirectory.dir("binaries/desktop")
-val downloadPowersyncDesktopBinaries by tasks.registering(Download::class) {
-    description = "Download PowerSync core extensions for JVM builds and releases"
-
-    val coreVersion =
-        libs.versions.powersync.core
-            .get()
-    val linux_aarch64 =
-        "https://github.com/powersync-ja/powersync-sqlite-core/releases/download/v$coreVersion/libpowersync_aarch64.linux.so"
-    val linux_x64 =
-        "https://github.com/powersync-ja/powersync-sqlite-core/releases/download/v$coreVersion/libpowersync_x64.linux.so"
-    val macos_aarch64 =
-        "https://github.com/powersync-ja/powersync-sqlite-core/releases/download/v$coreVersion/libpowersync_aarch64.macos.dylib"
-    val macos_x64 =
-        "https://github.com/powersync-ja/powersync-sqlite-core/releases/download/v$coreVersion/libpowersync_x64.macos.dylib"
-    val windows_x64 =
-        "https://github.com/powersync-ja/powersync-sqlite-core/releases/download/v$coreVersion/powersync_x64.dll"
-
-    val includeAllPlatformsForJvmBuild =
-        project.findProperty("powersync.binaries.allPlatforms") == "true"
-    val os = OperatingSystem.current()
-
-    // The jar we're releasing for JVM clients needs to include the core extension. For local tests, it's enough to only
-    // download the extension for the OS running the build. For releases, we want to include them all.
-    // We're not compiling native code for JVM builds here (we're doing that for Android only), so we just have to
-    // fetch prebuilt binaries from the powersync-sqlite-core repository.
-    if (includeAllPlatformsForJvmBuild) {
-        src(listOf(linux_aarch64, linux_x64, macos_aarch64, macos_x64, windows_x64))
-    } else {
-        val (aarch64, x64) =
-            when {
-                os.isLinux -> linux_aarch64 to linux_x64
-                os.isMacOsX -> macos_aarch64 to macos_x64
-                os.isWindows -> null to windows_x64
-                else -> error("Unknown operating system: $os")
-            }
-        val arch = System.getProperty("os.arch")
-        src(
-            when (arch) {
-                "aarch64" -> listOfNotNull(aarch64)
-                "amd64", "x86_64" -> listOfNotNull(x64)
-                else -> error("Unsupported architecture: $arch")
-            },
-        )
-    }
-    dest(binariesFolder.map { it.dir("powersync") })
-    onlyIfModified(true)
-}
+// SPIKE: 原构建由 sonatype 插件设置 group/version，移除后在此显式设置
+group = "com.powersync"
+version = "1.9.0"
 
 val generateVersionConstant by tasks.registering {
     val target = project.layout.buildDirectory.dir("generated/constants")
@@ -88,7 +35,7 @@ val generateVersionConstant by tasks.registering {
         val source =
             """
             package $packageName
-            
+
             internal const val LIBRARY_VERSION: String = "$currentVersion"
 
             """.trimIndent()
@@ -141,10 +88,6 @@ kotlin {
             }
         }
 
-        val commonIntegrationTest by creating {
-            dependsOn(commonTest.get())
-        }
-
         val commonJava by creating {
             dependsOn(commonMain.get())
         }
@@ -168,6 +111,7 @@ kotlin {
                 implementation(libs.configuration.annotations)
                 implementation(libs.rsocket.core)
                 implementation(libs.rsocket.transport.websocket)
+                implementation(libs.atomicfu.lib)
                 api(libs.ktor.client.core)
                 api(libs.kermit)
             }
@@ -194,19 +138,10 @@ kotlin {
         tvosMain.orNull?.dependsOn(appleNonWatchOsMain)
 
         commonTest.dependencies {
-            implementation(projects.internal.testutils)
             implementation(libs.kotlin.test)
         }
 
-        // We're putting the native libraries into our JAR, so integration tests for the JVM can run as part of the unit
-        // tests.
-        jvmTest {
-            dependsOn(commonIntegrationTest)
-        }
-
-        // We have special setup in this build configuration to make these tests link the PowerSync extension, so they
-        // can run integration tests along with the executable for unit testing.
-        appleTest.orNull?.dependsOn(commonIntegrationTest)
+        // SPIKE: 移除 jvmTest/appleTest 对 commonIntegrationTest 的接线（依赖 :internal:testutils）
     }
 }
 
@@ -240,39 +175,4 @@ android {
                 .toInt()
         consumerProguardFiles("proguard-rules.pro")
     }
-}
-
-tasks.named<ProcessResources>(kotlin.jvm().compilations["main"].processResourcesTaskName) {
-    from(downloadPowersyncDesktopBinaries)
-}
-
-// We want to build with recent JDKs, but need to make sure we support Java 8. https://jakewharton.com/build-on-latest-java-test-through-lowest-java/
-val testWithJava8 by tasks.registering(KotlinJvmTest::class) {
-    javaLauncher =
-        javaToolchains.launcherFor {
-            languageVersion = JavaLanguageVersion.of(8)
-        }
-
-    description = "Run tests with Java 8"
-    group = LifecycleBasePlugin.VERIFICATION_GROUP
-
-    // Copy inputs from the normal test task
-    val testTask = tasks.getByName("jvmTest") as KotlinJvmTest
-    classpath = testTask.classpath
-    testClassesDirs = testTask.testClassesDirs
-}
-tasks.named("check").configure { dependsOn(testWithJava8) }
-
-tasks.withType<KotlinTest> {
-    testLogging {
-        events("PASSED", "FAILED", "SKIPPED")
-        exceptionFormat = TestExceptionFormat.FULL
-        showCauses = true
-        showStandardStreams = true
-        showStackTraces = true
-    }
-}
-
-dokka {
-    moduleName.set("PowerSync Common")
 }

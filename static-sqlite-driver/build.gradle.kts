@@ -6,8 +6,7 @@ import org.jetbrains.kotlin.konan.target.HostManager
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.kotlinter)
-    id("com.powersync.plugins.sonatype")
+    id("com.powersync.plugins.sharedbuild")
 }
 
 val nativeSqliteConfiguration: Configuration by configurations.creating {
@@ -39,7 +38,8 @@ val hostManager = HostManager()
 
 kotlin {
     // We use sqlite3-bundled on JVM platforms instead
-    powersyncTargets(jvm=false)
+    // SPIKE: ohos 端使用 androidx sqlite-bundled，不需要本模块的 ohos 变体（无 ohos 预编译 sqlite3.a）
+    powersyncTargets(jvm = false, ohos = false)
 
     applyDefaultHierarchyTemplate()
     explicitApi()

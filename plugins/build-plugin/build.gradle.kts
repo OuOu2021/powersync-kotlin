@@ -8,6 +8,11 @@ gradlePlugin {
         id = "com.powersync.plugins.sharedbuild"
         implementationClass = "com.powersync.plugins.sharedbuild.SharedBuildPlugin"
     }
+
+    val utilsCarrier by plugins.creating {
+        id = "com.powersync.plugins.utilscarrier"
+        implementationClass = "com.powersync.plugins.utilscarrier.UtilsCarrierPlugin"
+    }
 }
 
 dependencies {

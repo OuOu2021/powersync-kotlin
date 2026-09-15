@@ -11,6 +11,7 @@ import kotlin.io.path.absolutePathString
 
 plugins {
     alias(libs.plugins.downloadPlugin)
+    id("com.powersync.plugins.utilscarrier")
 }
 
 val sqlite3McVersion = "2.2.6"

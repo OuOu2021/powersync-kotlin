@@ -8,7 +8,10 @@ public fun KotlinTargetContainerWithPresetFunctions.powersyncTargets(
     native: Boolean = true,
     jvm: Boolean = true,
     android: Boolean = true,
-    includeTargetsWithoutComposeSupport: Boolean = true,
+    // SPIKE: 鸿蒙目标开关；static-sqlite-driver 暂无 ohos 预编译 sqlite3.a，传 ohos=false
+    ohos: Boolean = true,
+    // SPIKE: 默认关闭 macos/tvos/watchos，缩短 spike 迭代时的配置与平台库生成时间
+    includeTargetsWithoutComposeSupport: Boolean = false,
     watchOS: Boolean = true,
     legacyJavaSupport: Boolean = true,
 ) {
@@ -40,9 +43,15 @@ public fun KotlinTargetContainerWithPresetFunctions.powersyncTargets(
     }
 
     if (native) {
-        iosX64()
+        // SPIKE: 去掉 iosX64（CPF 适配版 androidx-sqlite 2.7.0-alpha01-0.3.0 不提供 iosX64 变体）
         iosArm64()
         iosSimulatorArm64()
+
+        // SPIKE: 鸿蒙目标（Kotlin/Native OHOS fork）
+        if (ohos) {
+            ohosArm64()
+            // ohosX64()  // 规则3：ktor/kermit/uuid/androidx-sqlite/stately 的鸿蒙版均无 ohos_x64 variant，暂注释
+        }
 
         if (includeTargetsWithoutComposeSupport) {
             macosX64()

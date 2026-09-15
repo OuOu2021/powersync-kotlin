@@ -1,5 +1,8 @@
 pluginManagement {
     repositories {
+        // 鸿蒙定制 KMP 工具链与 CPF-KMP-CMP 适配库所在的私有 Nexus（OHOS 仓库放最前）
+        maven("https://maven.eazytec-cloud.com/nexus/repository/maven-hw/")
+        maven("https://maven.eazytec-cloud.com/nexus/repository/maven-public/")
         google {
             content {
                 includeGroupByRegex("com\\.android.*")
@@ -15,42 +18,28 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        maven("https://maven.eazytec-cloud.com/nexus/repository/maven-hw/")
+        maven("https://maven.eazytec-cloud.com/nexus/repository/maven-public/")
         google()
         mavenCentral()
         maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
     }
 }
 
-plugins {
-    id("com.gradle.develocity") version "4.1"
-}
-
 rootProject.name = "powersync-root"
 
+// SPIKE: 只保留试编 :common / :core 所需的模块；demos、compose、integrations、
+// :internal:testutils（mokkery 插件无 ohos 支持）等全部移除。
 include(":internal:download-core-extension")
-include(":internal:PowerSyncKotlin")
-include(":internal:testutils")
 include(":internal:prebuild-binaries")
 
 include(":common")
 include(":core")
-include(":core-tests-android")
-include(":integrations:room")
 include(":static-sqlite-driver")
-include(":sqlite3multipleciphers")
 
-include(":integrations:sqldelight")
-include(":integrations:sqldelight-test-database")
-include(":integrations:supabase")
-
-include(":compose")
-
-include(":demos:android-supabase-todolist")
-include(":demos:supabase-todolist")
-include(":demos:supabase-todolist:androidApp")
-include(":demos:supabase-todolist:androidBackgroundSync")
-include(":demos:supabase-todolist:desktopApp")
-include(":demos:supabase-todolist:iosApp")
-include(":demos:supabase-todolist:shared")
+// SPIKE: 无鸿蒙适配版依赖的最小桩模块
+// （stately-concurrency 已有官方鸿蒙版 2.1.0-1.0.0，无需桩）
+include(":spike-stubs:skie-annotations")
+include(":spike-stubs:rsocket")
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
