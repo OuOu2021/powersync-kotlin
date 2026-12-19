@@ -4,11 +4,15 @@ import org.gradle.kotlin.dsl.register
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.konan.target.HostManager
 
+// SPIKE: 精简插件；仅 Apple 目标使用静态 SQLite。
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.kotlinter)
-    id("com.powersync.plugins.sonatype")
+    alias(libs.plugins.mavenPublishPlugin)
+    id("com.powersync.plugins.sharedbuild")
 }
+
+group = "com.powersync"
+version = "1.16.3"
 
 val nativeSqliteConfiguration = configurations.create("nativeSqliteConfiguration") {
     isCanBeConsumed = false
@@ -32,14 +36,11 @@ fun linkSqliteCInterop(target: KotlinNativeTarget): TaskProvider<CreateSqliteCIn
     return buildCInteropDef
 }
 
-// Obtain host and platform manager from Kotlin multiplatform plugin. They're supposed to be
-// internal, but it's very convenient to have them because they expose the necessary toolchains we
-// use to compile SQLite for the platforms we need.
 val hostManager = HostManager()
 
 kotlin {
-    // We use sqlite3-bundled on JVM platforms instead
-    powersyncTargets(jvm=false)
+    // SPIKE: 仅在 Apple 原生产物中使用静态 SQLite；ohos 走 androidx sqlite-bundled
+    powersyncTargets(jvm=false, ohos=false)
 
     applyDefaultHierarchyTemplate()
     explicitApi()

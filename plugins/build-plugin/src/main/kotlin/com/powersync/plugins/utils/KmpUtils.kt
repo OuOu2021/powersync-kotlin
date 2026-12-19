@@ -13,9 +13,11 @@ public fun KotlinMultiplatformExtension.powersyncTargets(
     native: Boolean = true,
     jvm: Boolean = true,
     android: (KotlinMultiplatformAndroidLibraryTarget.() -> Unit)? = null,
-    includeTargetsWithoutComposeSupport: Boolean = true,
+    includeTargetsWithoutComposeSupport: Boolean = false,
     watchOS: Boolean = true,
     legacyJavaSupport: Boolean = true,
+    // SPIKE: 鸿蒙目标开关；static-sqlite-driver 暂无 ohos 预编译 sqlite3.a，传 ohos=false
+    ohos: Boolean = true,
     web: Boolean = false,
 ) {
     if (jvm) {
@@ -52,6 +54,11 @@ public fun KotlinMultiplatformExtension.powersyncTargets(
     if (native) {
         iosArm64()
         iosSimulatorArm64()
+
+        // SPIKE: 鸿蒙目标（Kotlin/Native OHOS fork）
+        if (ohos) {
+            ohosArm64()
+        }
 
         if (includeTargetsWithoutComposeSupport) {
             macosArm64()

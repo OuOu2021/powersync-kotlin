@@ -12,6 +12,7 @@ import kotlin.io.path.absolutePathString
 plugins {
     base // For the clean task
     alias(libs.plugins.downloadPlugin)
+    id("com.powersync.plugins.sharedbuild")
 }
 
 val lastKotlinSdkRelease = project.property("LIBRARY_VERSION") as String

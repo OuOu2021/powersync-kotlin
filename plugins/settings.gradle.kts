@@ -1,5 +1,7 @@
 pluginManagement {
     repositories {
+        maven("https://maven.eazytec-cloud.com/nexus/repository/maven-hw/")
+        maven("https://maven.eazytec-cloud.com/nexus/repository/maven-public/")
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -8,6 +10,8 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        maven("https://maven.eazytec-cloud.com/nexus/repository/maven-hw/")
+        maven("https://maven.eazytec-cloud.com/nexus/repository/maven-public/")
         google()
         gradlePluginPortal()
         mavenCentral()
@@ -22,5 +26,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "plugins"
 
-include(":sonatype")
 include(":build-plugin")
